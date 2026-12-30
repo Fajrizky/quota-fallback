@@ -1,0 +1,22 @@
+{
+  "name": "opencode-quota-fallback",
+  "version": "0.1.0",
+  "packageManager": "bun@1.4.4",
+  "type": "module",
+  "exports": {
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "gui"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit --project gui/tsconfig.json",
+    "test": "bun test",
+    "verify:package": "node scripts/verify-package.mjs",
+    "build": "bun run typecheck && bun run test && bun run verify:package"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.6.7",
+    "typescript": "5.8.3"
+  }
+}

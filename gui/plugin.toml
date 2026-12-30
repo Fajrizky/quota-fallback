@@ -1,0 +1,19 @@
+id = "quota-fallback"
+name = "Quota Fallback"
+version = "0.1.0"
+contract = "1.23"
+description = "Switch the routed session manually or on an explicit quota-limit event."
+entry = "init.ts"
+capabilities = ["server-write"]
+
+[[stores]]
+name = "fallback-models"
+scope = "global"
+
+[[stores]]
+name = "saved-primary"
+scope = "session"
+
+[[stores]]
+name = "auto-fallback-on-quota"
+scope = "session"
