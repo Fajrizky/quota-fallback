@@ -19,9 +19,13 @@ drawer) built against Desktop GUI contract `1.23` using `@opencode/plugin` and
   `Offline`, `No model`, `Needs fallback`) and concise status copy.
 - **Grouped fallback queue**: Ordered global list (`fallback-models`) inside a
   divided card with rank numbers, two-line model/provider rows, `Next` /
-  `Current` badges, unavailability indicators, drag-and-drop reordering
-  (`ui.dragItem` + `ui.dropZone`), and keyboard-accessible up/down/remove
-  controls.
+  `Current` badges, unavailability indicators, one-click direct switch per
+  available row, drag-and-drop reordering (`ui.dragItem` + `ui.dropZone`), and
+  keyboard-accessible up/down/remove controls.
+- **Modular structure**: `init.ts` registers the window plugin, `controller.ts`
+  wires services/events/state, `panel-view.ts` builds pure UI sections, and
+  `fallback-policy.ts` / `auto-fallback-policy.ts` / `auto-fallback-runner.ts` /
+  `session-routing.ts` isolate testable domain logic.
 - **Icons and theming**: Uses OpenCode semantic color tokens so the panel
   follows the active light/dark theme, plus minimal `currentColor` SVG icons in
   `gui/icons/`.

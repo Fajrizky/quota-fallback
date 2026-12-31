@@ -14,6 +14,7 @@ const allowed = (path) =>
   path === "README.md" ||
   path === "LICENSE" ||
   path === "WEB-ACCESS.md" ||
+  path === "CHANGELOG.md" ||
   path.startsWith("gui/");
 const unexpected = packed.files.map((file) => file.path).filter((path) => !allowed(path));
 if (unexpected.length) {
@@ -25,8 +26,11 @@ for (const required of [
   "README.md",
   "LICENSE",
   "WEB-ACCESS.md",
+  "CHANGELOG.md",
   "gui/plugin.toml",
   "gui/init.ts",
+  "gui/controller.ts",
+  "gui/panel-view.ts",
   "gui/fallback-policy.ts",
   "gui/auto-fallback-policy.ts",
   "gui/auto-fallback-runner.ts",

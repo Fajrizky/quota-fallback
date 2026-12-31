@@ -26,7 +26,8 @@
   },
   "files": [
     "gui",
-    "WEB-ACCESS.md"
+    "WEB-ACCESS.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit --project gui/tsconfig.json",

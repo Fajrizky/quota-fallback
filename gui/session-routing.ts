@@ -18,6 +18,9 @@ export async function routeSessionModel(
   modelId: string,
   serverId?: string,
 ): Promise<RouteModelResult> {
+  if (!sessionId.trim() || !providerId.trim() || !modelId.trim()) {
+    return { ok: false, message: "Invalid session or model selection." }
+  }
   try {
     const path = `/api/session/${encodeURIComponent(sessionId)}/model`
     const body = { model: { providerID: providerId, id: modelId } }

@@ -61,4 +61,32 @@ describe("session model routing", () => {
     });
     expect(JSON.stringify(result)).not.toContain("private response body");
   });
+
+  test("rejects empty session or model identifiers before sending a request", async () => {
+    let called = false;
+    const server: RoutingServer = {
+      async RequestAsync() {
+        called = true;
+        return { ok: true, status: 204 };
+      },
+    };
+
+    expect(await routeSessionModel(server, "", "openai", "model-a")).toEqual({
+      ok: false,
+      message: "Invalid session or model selection.",
+    });
+    expect(await routeSessionModel(server, "   ", "openai", "model-a")).toEqual({
+      ok: false,
+      message: "Invalid session or model selection.",
+    });
+    expect(await routeSessionModel(server, "session-1", "", "model-a")).toEqual({
+      ok: false,
+      message: "Invalid session or model selection.",
+    });
+    expect(await routeSessionModel(server, "session-1", "openai", "")).toEqual({
+      ok: false,
+      message: "Invalid session or model selection.",
+    });
+    expect(called).toBe(false);
+  });
 });
