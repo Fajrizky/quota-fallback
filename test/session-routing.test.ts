@@ -35,14 +35,16 @@ describe("session model routing", () => {
   test("returns a sanitized HTTP failure without response details", async () => {
     const server: RoutingServer = {
       async RequestAsync() {
-        return { ok: false, status: 429 };
+        return { ok: false, status: 429, body: "provider response must stay private" };
       },
     };
 
-    expect(await routeSessionModel(server, "session-1", "openai", "model-a")).toEqual({
+    const result = await routeSessionModel(server, "session-1", "openai", "model-a")
+    expect(result).toEqual({
       ok: false,
       message: "Unable to switch model (HTTP 429).",
     });
+    expect(JSON.stringify(result)).not.toContain("provider response must stay private")
   });
 
   test("hides transport exception details", async () => {

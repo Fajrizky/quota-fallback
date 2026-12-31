@@ -1,26 +1,56 @@
-# OpenCode Session Fallback
+# OpenCode Quota Fallback
 
 OpenCode GUI plugin for manual, per-session model switching and optional
-quota-error-triggered fallback to a configured model. It targets Desktop
-contract 1.23 and compatible Rune Web clients.
+auto-switching on explicit quota-limit errors. Targets OpenCode Desktop GUI
+contract `1.23` (`@opencode/plugin 2.6.7`) and compatible Rune Web clients.
 
-For deployment to a compatible OpenCode Rune Web client, see
-[WEB-ACCESS.md](WEB-ACCESS.md). Web use requires installing the plugin on the
-OpenCode server; Desktop's `--plugin-dir` launch option is not server
-installation.
+## Features
 
-## Run locally
+- **Per-session model switching**: Switch the active routed session to the next
+  available model in your fallback queue, and restore the saved primary model in
+  one click.
+- **Ordered fallback queue**: Add models from the active server catalog,
+  reorder with drag-and-drop or up/down buttons, and keep unavailable models
+  visible for easy cleanup.
+- **Optional auto-switch on quota errors**: Off by default per session. Reacts
+  only to structured OpenCode quota errors (`provider.quota`,
+  `provider.chatgpt-limit`, `provider.chatgpt-workspace-limit`), never generic
+  HTTP 429 or `provider.rate-limit`.
+- **Zero credential handling**: Requests only the `server-write` capability for
+  session model routing. Does not read credentials, poll quota, or replay failed
+  prompts.
 
-From this folder, launch Desktop with the plugin for that launch:
+## Install
+
+### OpenCode Desktop (persistent)
+
+Copy the plugin files into your OpenCode Desktop plugins directory:
+
+```sh
+mkdir -p ~/.config/opencode/plugins/quota-fallback
+cp package.json README.md LICENSE WEB-ACCESS.md ~/.config/opencode/plugins/quota-fallback/
+cp -R gui ~/.config/opencode/plugins/quota-fallback/
+```
+
+Then reload or enable **Quota Fallback** under **Settings > Extensions > Plugins**
+(or restart OpenCode Desktop) and approve the `server-write` capability when
+prompted.
+
+### OpenCode Desktop (single launch / development)
+
+From this repository root:
 
 ```sh
 opencode-desktop --plugin-dir "$PWD"
 ```
 
-Approve the plugin's `server-write` capability when OpenCode asks. This
-capability is needed for session model switching, whether requested manually or
-triggered by an opted-in structured quota error. The plugin does not edit
-provider configuration or the global default model.
+This loads the plugin for that launch only without modifying your global
+OpenCode configuration.
+
+### OpenCode Rune Web
+
+Web use requires installing the plugin on the OpenCode server. See
+[WEB-ACCESS.md](WEB-ACCESS.md) for server deployment and verification steps.
 
 ## Develop and verify
 
@@ -32,35 +62,23 @@ bun run verify:package
 bun run build
 ```
 
-The Desktop GUI contract is `1.23`, matching OpenCode `2.6.7`.
-
 ## Behavior and limits
 
-- Fallback models are selected from the active OpenCode model catalog and kept
-  in an ordered list.
-- Switch and return actions affect only the session routed to the open panel.
-- The primary model is saved per session after a successful switch.
-- ChatGPT quota remains **unknown/unavailable**. The plugin does not access the
-  stored sign-in credential, poll quota, estimate remaining quota, or switch at
-  a percentage threshold.
-- Optional automatic fallback is off by default and can be enabled per session.
-  It reacts only to `provider.quota`, `provider.chatgpt-limit`, and
-  `provider.chatgpt-workspace-limit` structured errors for that session—not
-  generic HTTP 429 or `provider.rate-limit`. It switches the session model for a
-  later run; it does not retry or replay the failed prompt.
-- No API key or other provider credential is requested or stored.
+- Fallback models are chosen from the active OpenCode model catalog in your
+  configured order.
+- Switch and restore actions apply only to the session routed to the open panel.
+- The primary model is saved per session only after a successful switch.
+- Quota usage is **not monitored or estimated**. There is no quota polling or
+  percentage-threshold switching.
+- Automatic fallback switches the session model for subsequent runs; it never
+  retries or replays a failed prompt.
 
-## Release validation
+## Disable or uninstall
 
-`bun run build` runs typecheck, unit tests, and package verification. These
-checks do not prove Desktop or remote Web runtime behavior. Desktop and Web
-click-through are **not run** unless a release report records isolated runtime
-evidence. Security review is a release gate, not implied by a successful build;
-see [MVP-RELEASE-QA.md](MVP-RELEASE-QA.md).
+- **Desktop**: Disable or reload under **Settings > Extensions > Plugins**, or
+  remove `~/.config/opencode/plugins/quota-fallback`.
+- **Web**: Remove the plugin from the OpenCode server and restart or reload it.
 
-## Disable
+## License
 
-In Desktop, disable or reload under Settings > Extensions > Plugins. For Web,
-disable/remove the plugin on the OpenCode server and restart or reload it.
-The one-launch `--plugin-dir` option does not add the path to global OpenCode
-configuration or install the plugin on a remote server.
+[MIT](LICENSE)

@@ -1,63 +1,43 @@
-# Quota Fallback · GUI panel
+# Quota Fallback · GUI Panel
 
-## Design rationale
+OpenCode Desktop sidebar panel (`id = "fallback"`, width `344px`, plus mobile
+drawer) built against Desktop GUI contract `1.23` using `@opencode/plugin` and
+`@opencode/ui`.
 
-Design Read: a compact session utility for OpenCode users choosing a model for
-the current run, with native Desktop controls and a predictable information
-order. Dials: ENERGY 1 / RHYTHM 1 / MOTION 1. The calm hierarchy keeps session
-identity, fallback order, and actions easy to scan; no decorative motion is
-needed for this task.
+## Panel architecture
 
-The panel keeps manual fallback as a deliberate routing decision and offers a
-separate, default-off “Auto-switch on quota limit” opt-in per session. Automatic
-routing only reacts to normalized OpenCode quota failure types; it does not
-inspect provider response text or retry the failed prompt. The routed session is
-identified before the controls; the ordered fallback list stays scannable with
-numbered rows and keyboard-focusable up/down/remove buttons. Primary and
-fallback actions are explicit, full-width native buttons, with disabled,
-loading, empty, offline/read-only, missing-primary, and request-error states
-described in place. All colors use OpenCode semantic tokens so the panel follows
-the user's active system theme.
+- **Full-height layout with pinned footer**: The active routing card,
+  auto-switch toggle, and fallback queue scroll independently while the primary
+  `Switch to <model>` button, inline error callout, and offline/busy notices
+  stay pinned at the bottom.
+- **Active routing card**: Displays the current model name and provider,
+  session title (with session ID tooltip), live status badge (`Active`,
+  `Fallback`, `Busy`, `Offline`), and an inline **Restore** action whenever a
+  saved primary exists for the session.
+- **Auto-switch card**: Per-session opt-in toggle (`auto-fallback-on-quota`,
+  default off) paired with a live readiness badge (`Ready`, `Off`, `Busy`,
+  `Offline`, `No model`, `Needs fallback`) and concise status copy.
+- **Grouped fallback queue**: Ordered global list (`fallback-models`) inside a
+  divided card with rank numbers, two-line model/provider rows, `Next` /
+  `Current` badges, unavailability indicators, drag-and-drop reordering
+  (`ui.dragItem` + `ui.dropZone`), and keyboard-accessible up/down/remove
+  controls.
+- **Icons and theming**: Uses OpenCode semantic color tokens so the panel
+  follows the active light/dark theme, plus minimal `currentColor` SVG icons in
+  `gui/icons/`.
 
-The list is global and ordered (`Store.Value("fallback-models")`); malformed
-entries are ignored and the persisted list is repaired on setup. Configured
-models remain visible when absent from the current catalog, marked unavailable
-so they can still be removed. The saved primary is per session
-(`Store.SessionValue("saved-primary")`) and is saved only after a successful
-switch. Manual requests target `PanelProps.sessionId`; automatic requests target
-the `sessionID` from the matching quota-failure event and its emitting server.
-Both session IDs are encoded as one path component. Quota is always stated as
-unknown; there is no quota polling or authentication logic.
+## State and routing guarantees
 
-`routeSessionModel` accepts a structural server request interface and a session
-plus model ids. It POSTs the encoded session route and model payload, returning
-only `{ ok: true }` or `{ ok: false, message }`; HTTP and transport failures
-use generic user-facing text and never expose response bodies or exception
-details. Switching chooses the first configured model present in the catalog
-that differs from the routed session's current model. Automatic routing is
-limited to the failed session, requires a live writable server and idle session,
-and consumes one execution failure before routing so duplicate window delivery
-cannot cascade to another fallback. One shared process-memory gate, keyed by
-server and session, requires a matching execution start and resets on app
-restart; success and interruption also clear the armed state. Only `provider.quota`,
-`provider.chatgpt-limit`, and `provider.chatgpt-workspace-limit` trigger routing;
-quota polling, percentage thresholds, HTTP 429, and `provider.rate-limit` do
-not. The failed prompt is never retried or replayed.
-
-## Contract references
-
-Implemented against Desktop GUI contract 1.23:
-
-- `defineWindow`, `AddPanel`, `PanelSpec.render`: `api.md` §§ Modules and globals,
-  Contexts, Contributions, `PanelSpec` (lines 20–27, 61–93, 113–138, 4639–4668).
-- `Sessions.Routed`, `Models.List`, `Server.RequestAsync` and
-  `Server.IsLive`/`CanWrite`: `api.md` lines 144–185.
-- `Store.Value`, `SessionValue`, `Memory`, `StoreValue.Version`: `api.md`
-  lines 219–227 and 3829–3848.
-- Native `ui.*` layout, buttons, select, and semantic tokens: `api.md`
-  lines 805–860, 898–943, 2245–2282, 2664–2682, 2812–2825.
-- Model/session fields and response shape: `api.md` lines 3457–3487,
-  3501–3513, 3582–3591.
-
-The GUI-only source uses `@opencode/plugin` and `@opencode/ui`; no legacy
-Electron surface is used.
+- `fallback-models` (`Store.Value`, global): sanitized on load and update;
+  malformed and duplicate entries are stripped while unavailable catalog entries
+  remain visible so they can be removed.
+- `saved-primary` (`Store.SessionValue`, per session): recorded only after a
+  successful switch when not already set, and cleared on successful restore.
+- `routeSessionModel` (`session-routing.ts`): POSTs to
+  `/api/session/${encodeURIComponent(sessionId)}/model` and returns only
+  `{ ok: true }` or `{ ok: false, message }` with sanitized error text.
+- `consumeAutoFallbackEvent` (`auto-fallback-policy.ts`): enforces a shared
+  process-memory execution gate keyed by `(serverId, sessionId)` so duplicate
+  window events cannot cascade switches. Only `provider.quota`,
+  `provider.chatgpt-limit`, and `provider.chatgpt-workspace-limit` trigger
+  automatic routing; failed prompts are never retried.

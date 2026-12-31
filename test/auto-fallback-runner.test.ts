@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { consumeAutoFallbackEvent } from "../gui/auto-fallback-policy"
 import { firstAvailableFallback, type ModelChoice } from "../gui/fallback-policy"
 import { runAutoFallbackRoute } from "../gui/auto-fallback-runner"
+import { routeSessionModel, type RoutingServer } from "../gui/session-routing"
 
 const primary: ModelChoice = { providerId: "p", modelId: "one", name: "one" }
 const next: ModelChoice = { providerId: "p", modelId: "two", name: "two" }
@@ -31,6 +32,60 @@ describe("auto-fallback orchestration", () => {
     expect(await runAutoFallbackRoute({ sessionId: "s", errorType: "provider.quota" }, false, primary, next, null, route, () => {})).toBe(false)
     expect(await runAutoFallbackRoute({ sessionId: "s", errorType: "provider.quota" }, true, primary, undefined, null, route, () => {})).toBe(false)
     expect(routes).toBe(0)
+  })
+
+  test("routes one allowlisted failure to the first available model on the emitting server", async () => {
+    let flags: Record<string, boolean> = {}
+    const store = { Get: () => flags, Set: (next: Record<string, boolean>) => { flags = next } }
+    const requestArgs: unknown[][] = []
+    const server: RoutingServer = {
+      async RequestAsync(...args) {
+        requestArgs.push(args)
+        return { ok: true, status: 204 }
+      },
+    }
+    consumeAutoFallbackEvent(start, store)
+    const accepted = consumeAutoFallbackEvent(failure, store)
+    expect(accepted?.errorType).toBe("provider.quota")
+    const selected = firstAvailableFallback([primary, next], [primary, next], primary)
+    let saved: unknown
+    expect(await runAutoFallbackRoute(
+      accepted!,
+      true,
+      primary,
+      selected,
+      null,
+      async (sessionId, target) =>
+        (await routeSessionModel(server, sessionId, target.providerId, target.modelId, failure.serverId)).ok,
+      (_sessionId, model) => { saved = model },
+    )).toBe(true)
+    expect(requestArgs).toEqual([[
+      "POST",
+      "/api/session/s/model",
+      { model: { providerID: "p", id: "two" } },
+      { server: "server-1" },
+    ]])
+    expect(saved).toEqual(primary)
+  })
+
+  test("does not route when the session opt-in is turned off before the route decision", async () => {
+    let flags: Record<string, boolean> = {}
+    const store = { Get: () => flags, Set: (next: Record<string, boolean>) => { flags = next } }
+    consumeAutoFallbackEvent(start, store)
+    const accepted = consumeAutoFallbackEvent(failure, store)
+    let routes = 0
+    let saved: unknown = null
+    expect(await runAutoFallbackRoute(
+      accepted!,
+      false,
+      primary,
+      next,
+      null,
+      async () => { routes++; return true },
+      (_sessionId, model) => { saved = model },
+    )).toBe(false)
+    expect(routes).toBe(0)
+    expect(saved).toBeNull()
   })
 
   test("saves primary only after successful route and only when absent", async () => {

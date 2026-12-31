@@ -1,13 +1,32 @@
 {
   "name": "opencode-quota-fallback",
   "version": "0.1.0",
+  "description": "OpenCode GUI plugin for manual per-session model fallback and optional auto-switching on quota errors.",
+  "license": "MIT",
+  "author": "Fajrizky",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Fajrizky/quota-fallback.git"
+  },
+  "homepage": "https://github.com/Fajrizky/quota-fallback#readme",
+  "bugs": {
+    "url": "https://github.com/Fajrizky/quota-fallback/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "quota",
+    "fallback",
+    "model-switching"
+  ],
   "packageManager": "bun@1.4.4",
   "type": "module",
   "exports": {
     "./gui-experimental": "./gui/plugin.toml"
   },
   "files": [
-    "gui"
+    "gui",
+    "WEB-ACCESS.md"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit --project gui/tsconfig.json",

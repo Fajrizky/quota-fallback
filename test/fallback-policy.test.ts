@@ -4,8 +4,11 @@ import {
   modelCatalogKey,
   modelKey,
   orderedAvailable,
+  reorderModelChoices,
   sanitizeModelChoices,
   firstAvailableFallback,
+  autoFallbackReadiness,
+  sessionStateKey,
   type ModelChoice,
 } from "../gui/fallback-policy";
 
@@ -14,6 +17,30 @@ const b: ModelChoice = { providerId: "openai", modelId: "model-b", name: "B" };
 const c: ModelChoice = { providerId: "anthropic", modelId: "model-c", name: "C" };
 
 describe("fallback policy", () => {
+  test("isolates ephemeral session state by server and session", () => {
+    expect(sessionStateKey("server-a", "same")).not.toBe(sessionStateKey("server-b", "same"))
+    expect(sessionStateKey("server-a", "same")).not.toBe(sessionStateKey("server-a", "other"))
+  })
+
+  test("reports auto-fallback readiness with the specified precedence", () => {
+    const base = {
+      enabled: true,
+      canWrite: true,
+      busy: false,
+      hasCurrentModel: true,
+      hasAvailableFallback: true,
+    }
+    const cases = [
+      [{ ...base, canWrite: false, busy: true, enabled: false }, "server-unavailable"],
+      [{ ...base, busy: true, enabled: false }, "session-busy"],
+      [{ ...base, enabled: false, hasCurrentModel: false }, "off"],
+      [{ ...base, hasCurrentModel: false, hasAvailableFallback: false }, "missing-current-model"],
+      [{ ...base, hasAvailableFallback: false }, "no-available-fallback"],
+      [base, "ready"],
+    ] as const
+    for (const [input, expected] of cases) expect(autoFallbackReadiness(input)).toBe(expected)
+  })
+
   test("preserves configured ordering among available candidates", () => {
     expect(orderedAvailable([c, b, a], [a, b, c])).toEqual([c, b, a]);
   });
@@ -53,5 +80,12 @@ describe("fallback policy", () => {
   test("changes the catalog key when identity or displayed metadata changes at the same size", () => {
     expect(modelCatalogKey([a, b])).not.toBe(modelCatalogKey([a, c]));
     expect(modelCatalogKey([a, b])).not.toBe(modelCatalogKey([a, { ...b, name: "renamed" }]));
+  });
+
+  test("reorders fallback choices for drag-and-drop placement", () => {
+    expect(reorderModelChoices([a, b, c], modelKey(c), modelKey(a), "before")).toEqual([c, a, b]);
+    expect(reorderModelChoices([a, b, c], modelKey(a), modelKey(b), "after")).toEqual([b, a, c]);
+    expect(reorderModelChoices([a, b, c], modelKey(a), modelKey(a), "before")).toEqual([a, b, c]);
+    expect(reorderModelChoices([a, b], "missing", modelKey(a), "before")).toEqual([a, b]);
   });
 });

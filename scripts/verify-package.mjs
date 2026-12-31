@@ -12,6 +12,8 @@ if (!packed || !Array.isArray(packed.files)) {
 const allowed = (path) =>
   path === "package.json" ||
   path === "README.md" ||
+  path === "LICENSE" ||
+  path === "WEB-ACCESS.md" ||
   path.startsWith("gui/");
 const unexpected = packed.files.map((file) => file.path).filter((path) => !allowed(path));
 if (unexpected.length) {
@@ -20,12 +22,18 @@ if (unexpected.length) {
 
 for (const required of [
   "package.json",
+  "README.md",
+  "LICENSE",
+  "WEB-ACCESS.md",
   "gui/plugin.toml",
   "gui/init.ts",
   "gui/fallback-policy.ts",
   "gui/auto-fallback-policy.ts",
   "gui/auto-fallback-runner.ts",
   "gui/session-routing.ts",
+  "gui/icons/arrows-left-right.svg",
+  "gui/icons/chevron-up.svg",
+  "gui/icons/chevron-down.svg",
 ]) {
   if (!packed.files.some((file) => file.path === required)) {
     throw new Error(`Release package is missing ${required}`);
