@@ -1,8 +1,9 @@
 # OpenCode Quota Fallback
 
-OpenCode GUI plugin for manual, per-session model switching and optional
-auto-switching on explicit quota-limit errors. Targets OpenCode Desktop GUI
-contract `1.23` (`@opencode/plugin 2.6.7`) and compatible Rune Web clients.
+OpenCode Desktop GUI plugin for manual, per-session model switching and optional
+auto-switching on explicit structured quota errors. Targets OpenCode Desktop GUI
+contract `1.23` (`@opencode/plugin 2.6.7`). Rune Web compatibility is unverified;
+see [WEB-ACCESS.md](WEB-ACCESS.md) for server setup and verification steps.
 
 ## Features
 
